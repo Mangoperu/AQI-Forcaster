@@ -25,23 +25,7 @@ for pollutant in POLLUTANTS_8H:
 
 
 
-
-# ---------------------------------------------------------------------------
-# Step 4: sub-index (each pollutant's own AQI score)
-# ---------------------------------------------------------------------------
-
-# Each band is: (lowest pollution, highest pollution, lowest AQI, highest AQI).
-#
-# CPCB writes bands as 0-30, 31-60, 61-90 ... which leaves small gaps
-# (what is 60.5?). Here each band starts where the one before ends
-# (0-30, 30-60, 60-90 ...), so there are no gaps. The answer changes by
-# less than 1 AQI point.
-#
-# CPCB's top band ("250+" for PM2.5) has no upper edge, so the formula can't
-# run. The upper edges of the last band (380 for PM2.5, etc.) come from a
-# popular open-source CPCB calculator, not from CPCB itself. Check them
-# against the official CPCB PDF.
-
+#calculate AQI for each pollutant based on the CPCB bands. The bands are defined as tuples of (low_pollution, high_pollution, low_aqi, high_aqi).
 PM10_BANDS = [
     (0, 50, 0, 50),          # Good
     (50, 100, 50, 100),      # Satisfactory
@@ -126,9 +110,6 @@ df.loc[has_aqi, "prominent_pollutant"] = (
     df.loc[has_aqi, aqi_columns].idxmax(axis=1).str.replace("_aqi", "")
 )
 
-# Test: a winter day we checked by hand (expect about 192.65, pm2_5_24h).
-print(df.loc[df["time"] == "2025-11-15 12:00", ["time", "AQI", "prominent_pollutant"]])
 
-# How often is each pollutant the worst one?
-print(df["prominent_pollutant"].value_counts())
+
 
