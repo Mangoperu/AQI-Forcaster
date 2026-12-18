@@ -103,6 +103,11 @@ for pollutant, bands in [
 aqi_columns = [col for col in df.columns if col.endswith("_aqi")]
 
 df["AQI"] = df[aqi_columns].max(axis=1)
+has_pm = df[[ "pm2_5_24h_aqi", "pm10_24h_aqi"]].notna().any(axis=1)
+enough = df[aqi_columns].notna().sum(axis=1) >= 3
+# CPCB rule: no AQI unless there are 3+ pollutants and one of them is PM2.5 or PM10.
+df.loc[~(has_pm & enough), "AQI"] = float("nan")
+
 has_aqi = df["AQI"].notna()
 df.loc[has_aqi, "prominent_pollutant"] = (
     df.loc[has_aqi, aqi_columns].idxmax(axis=1).str.replace("_aqi", "")
