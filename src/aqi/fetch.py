@@ -19,6 +19,6 @@ data = response.json()
 
 df = pd.DataFrame(data["hourly"])
 df["time"] = pd.to_datetime(df["time"])
-df.to_csv("data.csv", index = False)
+df.to_csv("data/data.csv", index = False)
 
 

@@ -1,9 +1,7 @@
 ﻿import pandas as pd
 
-df = pd.read_csv("data.csv", parse_dates=["time"])
-
-# Convert CO to mg/m³ for CPCB
-df["co_mg_m3"] = df["carbon_monoxide"] / 1000
+# Real sensor data from station.py. CO is already in mg/m³, so no converting.
+df = pd.read_csv("data/station_hourly.csv", parse_dates=["time"])
 
 # CPCB averaging: 24 hours for these pollutants...
 POLLUTANTS_24H = ["pm10", "pm2_5", "nitrogen_dioxide", "sulphur_dioxide"]
@@ -12,7 +10,7 @@ POLLUTANTS_8H = ["co_mg_m3", "ozone"]
 
 # Clean impossible values: the model sometimes gives tiny negative amounts
 # (e.g. ozone = -3). Real air can't have less than zero of a gas, so we set
-# them to 0. data.csv on disk is not changed, only this copy in memory.
+# them to 0. data/station_hourly.csv on disk is not changed, only this copy in memory.
 for pollutant in POLLUTANTS_24H + POLLUTANTS_8H:
     df[pollutant] = df[pollutant].clip(lower=0)
 
@@ -109,6 +107,9 @@ has_aqi = df["AQI"].notna()
 df.loc[has_aqi, "prominent_pollutant"] = (
     df.loc[has_aqi, aqi_columns].idxmax(axis=1).str.replace("_aqi", "")
 )
+df["AQI"] = df["AQI"].round().astype("Int64") 
+df[["time" ,"AQI" , "prominent_pollutant"]].to_csv("data/station_aqi.csv", index=False)
+
 
 
 
