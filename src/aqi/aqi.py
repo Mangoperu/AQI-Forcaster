@@ -2,6 +2,9 @@
 
 # Real sensor data from station.py. CO is already in mg/m³, so no converting.
 df = pd.read_csv("data/station_hourly.csv", parse_dates=["time"])
+df2 = pd.read_csv('data/final_data.csv' , parse_dates=['time'])
+df = pd.concat([df , df2])
+df = df.set_index("time").asfreq("h").reset_index()  # an empty row for every missing hour
 
 # CPCB averaging: 24 hours for these pollutants...
 POLLUTANTS_24H = ["pm10", "pm2_5", "nitrogen_dioxide", "sulphur_dioxide"]

@@ -15,3 +15,4 @@ data/
 tempCodeRunnerFile.py
 /model/
 /tuning_results.csv
+.env
