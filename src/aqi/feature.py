@@ -7,8 +7,10 @@ df["aqi_lag168"] = df["AQI"].shift(168)
 df["month"]= df["time"].dt.month
 df["hour"]= df["time"].dt.hour
 df["target_24h"] = df["AQI"].shift(-24)
+df["target_48h"] = df["AQI"].shift(-48)
+df["target_72h"] = df["AQI"].shift(-72)
 df = df.dropna(subset=["AQI", "aqi_lag24", "aqi_lag168", "target_24h"])
-df = pd.concat([df, old_data[["time", "AQI", "aqi_lag24", "aqi_lag168", "month", "hour", "target_24h", "last_1h", "last_3h", "last_6h", "last_12h"]]], ignore_index=True).sort_values("time").reset_index(drop=True)
+df = pd.concat([df, old_data[["time", "AQI", "aqi_lag24", "aqi_lag168", "month", "hour", "target_24h", "target_48h", "target_72h", "last_1h", "last_3h", "last_6h", "last_12h"]]], ignore_index=True).sort_values("time").reset_index(drop=True)
 df = df.merge(weather , on="time" , how="left")
 train  = df[df["time"]<"2025-01-01"]
 test = df[df["time"]>="2025-01-01"]

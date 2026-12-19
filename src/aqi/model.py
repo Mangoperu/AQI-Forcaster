@@ -25,9 +25,13 @@ from sklearn.metrics import mean_absolute_error
 #                 bestparms["est"] = est
 #                 bestparms["depth"] = depth
 # print(bestparms)
+pre = ["target_24h" , "target_48h" , "target_72h"]
+train = train.dropna(subset=pre)
+test = test.dropna(subset=pre)
+for pr in pre:
 
-model = RandomForestRegressor(n_estimators=100, random_state=42, min_samples_leaf=200, max_depth=10 ,n_jobs=-1)
+    model = RandomForestRegressor(n_estimators=100, random_state=42, min_samples_leaf=200, max_depth=10 ,n_jobs=-1)
 
-model.fit(train[features], train["target_24h"]-train["AQI"])
-pred = model.predict(test[features])
-print(mean_absolute_error(test["target_24h"]-test["AQI"], pred))
+    model.fit(train[features], train[pr]-train["AQI"])
+    pred = model.predict(test[features])
+    print(mean_absolute_error(test[pr]-test["AQI"], pred))

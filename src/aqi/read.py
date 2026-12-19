@@ -25,6 +25,8 @@ df["aqi_lag168"] = df["AQI"].shift(168)
 df["month"]= df["time"].dt.month
 df["hour"]= df["time"].dt.hour
 df["target_24h"] = df["AQI"].shift(-24)
+df["target_48h"] = df["AQI"].shift(-48)
+df["target_72h"] = df["AQI"].shift(-72)
 df = df.dropna(subset=["AQI", "aqi_lag24", "aqi_lag168", "target_24h"])
 old_data = df
 
