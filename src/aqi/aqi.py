@@ -78,6 +78,24 @@ O3_BANDS = [
     (748, 1028, 400, 500),
 ]
 
+# Turns one column of pollution values into AQI, using a band table.
+def to_aqi(values, bands):
+    # Start with "empty number" (NaN), so the column is a number column.
+    result = pd.Series(float("nan"), index=values.index)
+    for low_pollution, high_pollution, low_aqi, high_aqi in bands:
+        mask = (values >= low_pollution) & (values < high_pollution)
+        result[mask] = (
+            (values[mask] - low_pollution)
+            / (high_pollution - low_pollution)
+            * (high_aqi - low_aqi)
+            + low_aqi
+        )
+
+    top_of_table = bands[-1][1]
+    result[values >= top_of_table] = 500
+    return result
+
+
 for pollutant, bands in [
     ("pm10_24h", PM10_BANDS),
     ("pm2_5_24h", PM2_5_BANDS),
@@ -86,19 +104,7 @@ for pollutant, bands in [
     ("co_mg_m3_8h", CO_BANDS),
     ("ozone_8h", O3_BANDS),
 ]:
-    # Start with "empty number" (NaN), so the column is a number column.
-    df[pollutant + "_aqi"] = float("nan")
-    for low_pollution, high_pollution, low_aqi, high_aqi in bands:
-        mask = (df[pollutant] >= low_pollution) & (df[pollutant] < high_pollution)
-        df.loc[mask, pollutant + "_aqi"] = (
-            (df.loc[mask, pollutant] - low_pollution)
-            / (high_pollution - low_pollution)
-            * (high_aqi - low_aqi)
-            + low_aqi
-        )
-
-    top_of_table = bands[-1][1]
-    df.loc[df[pollutant] >= top_of_table, pollutant + "_aqi"] = 500
+    df[pollutant + "_aqi"] = to_aqi(df[pollutant], bands)
 
 aqi_columns = [col for col in df.columns if col.endswith("_aqi")]
 
@@ -113,7 +119,19 @@ df.loc[has_aqi, "prominent_pollutant"] = (
     df.loc[has_aqi, aqi_columns].idxmax(axis=1).str.replace("_aqi", "")
 )
 df["AQI"] = df["AQI"].round().astype("Int64") 
-df[["time" ,"AQI" , "prominent_pollutant"]].to_csv("data/station_aqi.csv", index=False)
+
+# AQI of every single hour (no 24-hour average), then its average over the last
+# 1, 3, 6 and 12 hours. This shows recent changes that the slow 24-hour AQI hides.
+hourly = pd.concat([
+    to_aqi(df["pm2_5"], PM2_5_BANDS),
+    to_aqi(df["pm10"], PM10_BANDS),
+], axis=1).max(axis=1)
+df["last_1h"] = hourly.rolling(window=1, min_periods=1).mean()
+df["last_3h"] = hourly.rolling(window=3, min_periods=1).mean()
+df["last_6h"] = hourly.rolling(window=6, min_periods=3).mean()
+df["last_12h"] = hourly.rolling(window=12, min_periods=6).mean()
+
+df[["time" ,"AQI" , "prominent_pollutant", "last_1h", "last_3h", "last_6h", "last_12h"]].to_csv("data/station_aqi.csv", index=False)
 
 
 
