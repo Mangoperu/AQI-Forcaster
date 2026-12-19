@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delhi AQI forecast: R K Puram</title>
+<meta name="description" content="Pick any hour in the next three days and see the forecast air quality at R K Puram, Delhi.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23b09a80'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #ffffff; --ink: #1b262d; --ink-2: #5c6870; --grid: #e4e8ea; --axis: #bcc4c8;
+    --line: #257de0; --control: #eef1f3; --sky: #b7bcb8; --far: #a2a9a8; --mid: #7f898a; --near: #46535a;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #161c20; --ink: #edf1f3; --ink-2: #a0abb1; --grid: #2b343a; --axis: #4a565d;
+      --line: #338ced; --control: #263037; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 400 1.0625rem/1.5 "Anek Latin", system-ui, sans-serif; }
+  .wrap { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem; }
+
+  /* The sky: its colour and how well you can see the monuments follow the picked AQI. */
+  .scene { position: relative; overflow: hidden; background: var(--sky); color: #15212a; transition: background-color .4s; }
+  .scene .wrap { position: relative; z-index: 1; padding-top: 1.5rem; padding-bottom: clamp(9rem, 22vw, 14rem); }
+  .scene svg { position: absolute; left: 0; bottom: 0; width: 100%; height: clamp(8.5rem, 24vw, 15rem); }
+  .scene svg * { transition: fill .4s; }
+  h1 { font-size: 1.125rem; font-weight: 600; margin: 0 0 1.75rem; }
+  .when { font-size: 1.375rem; margin: 0; line-height: 1.3; }
+  .reading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; margin: 0; }
+  .number { font-size: clamp(5.5rem, 17vw, 9rem); line-height: 1; font-weight: 700; font-stretch: 75%; }
+  .level { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.1; font-weight: 600; }
+  .advice { margin: .25rem 0 0; max-width: 34rem; }
+
+  .pick { padding-top: 1.75rem; }
+  label { font-weight: 600; font-size: 1.25rem; display: block; }
+  input[type=range] { width: 100%; height: 2.75rem; margin: .25rem 0 0; accent-color: var(--line); cursor: pointer; }
+  .ends { display: flex; justify-content: space-between; color: var(--ink-2); font-size: .9375rem; }
+  .quick { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+  .quick button { font: inherit; font-weight: 500; color: var(--ink); background: var(--control); border: 2px solid transparent;
+                  border-radius: 2rem; padding: .4rem 1rem; min-height: 2.75rem; cursor: pointer; }
+  .quick button[aria-pressed=true] { border-color: var(--line); }
+  :focus-visible { outline: 3px solid var(--line); outline-offset: 2px; }
+
+  h2 { font-size: 1.25rem; font-weight: 600; margin: 2.75rem 0 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; color: var(--ink-2); font-size: .9375rem; margin: .25rem 0 .5rem; }
+  .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; touch-action: pan-y; cursor: crosshair; }
+  .chart text { fill: var(--ink-2); font-size: 13px; }
+  .tip { position: absolute; top: 0; pointer-events: none; background: var(--page); border: 1px solid var(--axis);
+         border-radius: .375rem; padding: .25rem .6rem; font-size: .9375rem; line-height: 1.35; white-space: nowrap; }
+  .tip b { font-size: 1.125rem; }
+  details { margin-top: 1rem; }
+  summary { cursor: pointer; padding: .5rem 0; }
+  .table { max-height: 22rem; overflow: auto; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: .3rem 2rem .3rem 0; border-bottom: 1px solid var(--grid); }
+  th { position: sticky; top: 0; background: var(--page); font-weight: 600; }
+  .about { max-width: 40rem; padding-bottom: 3rem; }
+  a { color: inherit; text-underline-offset: .15em; }
+  .note { background: var(--control); padding: .75rem 1rem; border-radius: .375rem; margin: 1.25rem 0 0; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="scene">
+  <div class="wrap">
+    <h1>Air quality forecast for R K Puram, Delhi</h1>
+    <div aria-live="polite" aria-atomic="true">
+      <p class="when" id="when">Loading the forecast</p>
+      <p class="reading"><span class="number" id="number">&nbsp;</span> <span class="level" id="level"></span></p>
+      <p class="advice" id="advice"></p>
+    </div>
+  </div>
+  <!-- Delhi's monuments, from far to near: Lotus Temple, Qutub Minar, India Gate, trees. -->
+  <svg viewBox="0 0 1200 240" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+    <g fill="var(--far)">
+      <path d="M0 240V196h60v-18h44v18h70v-34h36v34h90v-22h52v22h84v-12h70v12h96v-28h30v28h568v44z"/>
+      <path d="M520 200c-2-26 10-46 26-60 8 10 12 18 14 28 4-24 14-42 30-58 16 16 26 34 30 58 2-10 6-18 14-28 16 14 28 34 26 60z"/>
+    </g>
+    <g fill="var(--mid)">
+      <path d="M0 240v-28c120-12 220 6 360 0s300-10 460 0 260-4 380-2v30z"/>
+      <path d="M774 216l5-46h-3v-6h4l4-44h-3v-5h4l3-35h-2v-5h3l3-25h-1v-4h3l2-16h8l2 16h3v4h-1l3 25h3v5h-2l3 35h4v5h-3l4 44h4v6h-3l5 46z"/>
+    </g>
+    <g fill="var(--near)">
+      <path fill-rule="evenodd" d="M930 226V86h-6V74h10V62h12V50h34V40h60v10h34v12h12v12h10v12h-6v140zM982 226h56v-84a28 28 0 0 0-56 0z"/>
+      <path d="M0 240v-10c30-22 62-20 84-6 22-20 60-22 84 0 40-14 74-10 100 4 60-6 130-4 190 0 150 4 320-6 466-4h276v16z"/>
+      <path d="M1096 240c-6-30 14-46 34-46 14-16 50-14 70 4v42z"/>
+    </g>
+  </svg>
+</header>
+
+<main class="wrap">
+  <p class="note" id="note" role="status" hidden></p>
+  <div id="content" hidden>
+    <section class="pick">
+      <label for="slider">Pick a time</label>
+      <input type="range" id="slider" step="1">
+      <div class="ends" aria-hidden="true"><span id="first"></span><span id="last"></span></div>
+      <div class="quick" id="quick"></div>
+    </section>
+
+    <section>
+      <h2>Last 3 days and next 3 days</h2>
+      <div class="legend" aria-hidden="true">
+        <span><svg width="26" height="10"><path d="M1 5H25" stroke="var(--line)" stroke-width="2"/></svg>Measured</span>
+        <span><svg width="26" height="10"><path d="M1 5H25" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 4"/></svg>Forecast</span>
+        <span><svg width="26" height="12"><rect width="26" height="12" rx="2" fill="var(--line)" opacity=".16"/></svg>Average error</span>
+      </div>
+      <div class="chart" id="chart"></div>
+      <details>
+        <summary>See the forecast as a table</summary>
+        <div class="table" tabindex="0" role="region" aria-label="Hourly forecast">
+          <table><thead><tr><th>Time</th><th>AQI</th><th>Level</th><th>Average error</th></tr></thead><tbody id="rows"></tbody></table>
+        </div>
+      </details>
+    </section>
+
+    <section class="about">
+      <h2>How this works</h2>
+      <p>Three models predict the AQI 24, 48 and 72 hours after the newest reading. The hours in between are joined with straight lines. New readings come in three times a day, and the models learn from them every week.</p>
+      <p>AQI here is India's official index, which is based mostly on the average of the last 24 hours. The error shown is how far off the forecasts were on average in 2026, so a single forecast can miss by more.</p>
+      <p>Readings come from the Delhi Pollution Control Committee station through <a href="https://openaq.org">OpenAQ</a>, and weather from <a href="https://open-meteo.com">Open-Meteo</a>. The code is on <a href="https://github.com/Mangoperu/AQI-Forcaster">GitHub</a>.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+// India's AQI levels: highest AQI in the level, name, what it means, sky colour.
+const LEVELS = [
+  [50, "Good", "Air is clean. Little or no effect on health."],
+  [100, "Satisfactory", "Sensitive people may feel slight breathing discomfort."],
+  [200, "Moderate", "People with asthma, lung or heart disease may find it harder to breathe."],
+  [300, "Poor", "Most people may feel breathing discomfort after long exposure."],
+  [400, "Very poor", "Long exposure can cause breathing illness."],
+  [500, "Severe", "Can affect healthy people, and is serious for anyone who is already ill."],
+];
+// Sky colours at some AQI values, from clear blue to thick smog.
+const SKY = [[0, [126, 183, 226]], [100, [156, 194, 214]], [200, [184, 198, 198]], [300, [194, 187, 170]], [400, [188, 168, 141]], [500, [176, 149, 120]]];
+const HOUR = 3600e3;
+const $ = id => document.getElementById(id);
+const level = aqi => LEVELS.find(l => aqi <= l[0]) || LEVELS[5];
+
+// The API sends India time without a zone. Treat it as UTC everywhere, so every visitor sees India time.
+const parse = text => Date.parse(text.replace(" ", "T") + "Z");
+const format = (time, options) => new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", ...options }).format(time);
+const longTime = t => format(t, { weekday: "long", day: "numeric", month: "long" }) + ", " + hourText(t);
+const shortTime = t => format(t, { weekday: "short", day: "numeric", month: "short" }) + ", " + hourText(t);
+const hourText = t => format(t, { hour: "numeric", hour12: true }).toLowerCase();
+
+let data, points, start, picked, hovered = null;
+
+function mix(a, b, w) { return a.map((v, i) => Math.round(v + (b[i] - v) * w)); }
+function paintSky(aqi) {
+  const i = Math.max(1, SKY.findIndex(s => aqi <= s[0]));
+  const [lo, from] = SKY[i - 1], [hi, to] = SKY[i];
+  const sky = mix(from, to, Math.min(1, (aqi - lo) / (hi - lo)));
+  const haze = Math.min(1, aqi / 450), ink = [38, 54, 63];
+  const css = c => `rgb(${c.join(" ")})`, root = document.documentElement.style;
+  root.setProperty("--sky", css(sky));
+  // Far things disappear first, like in real smog.
+  root.setProperty("--far", css(mix(ink, sky, .45 + .52 * haze)));
+  root.setProperty("--mid", css(mix(ink, sky, .25 + .6 * haze)));
+  root.setProperty("--near", css(mix(ink, sky, .05 + .5 * haze)));
+}
+
+function pick(hours) {
+  picked = Math.min(72, Math.max(start, hours));
+  const p = points[picked], [, name, advice] = level(p.aqi);
+  $("when").textContent = longTime(p.time);
+  $("number").textContent = p.aqi;
+  $("level").textContent = name;
+  $("advice").textContent = advice + (p.error ? ` This forecast is off by about ${p.error} points on average.` : "");
+  $("slider").value = picked;
+  $("slider").setAttribute("aria-valuetext", `${longTime(p.time)}: AQI ${p.aqi}, ${name}`);
+  for (const b of $("quick").children) b.setAttribute("aria-pressed", String(+b.dataset.hours === picked));
+  paintSky(p.aqi);
+  draw();
+}
+
+function draw() {
+  const box = $("chart"), W = box.clientWidth, H = W < 560 ? 280 : 330;
+  if (!W) return;
+  const L = 34, R = W < 560 ? 8 : 92, T = 52, B = 28;
+  const past = data.past.map(p => ({ time: parse(p.time), aqi: p.aqi }));
+  const t0 = past[0].time, t1 = points[72].time;
+  const top = Math.min(500, Math.ceil(Math.max(...past.map(p => p.aqi || 0), ...points.map(p => p.aqi + p.error)) / 100) * 100);
+  const x = t => L + (t - t0) / (t1 - t0) * (W - L - R), y = v => T + (1 - Math.min(v, top) / top) * (H - T - B);
+  const path = list => { let d = "", up = true; for (const p of list) { if (p.aqi == null) { up = true; continue; } d += (up ? "M" : "L") + x(p.time).toFixed(1) + " " + y(p.aqi).toFixed(1); up = false; } return d; };
+  let s = "";
+  [0, 50, 100, 200, 300, 400, 500].filter(v => v <= top).forEach((v, i, all) => {
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(${v ? "--grid" : "--axis"})"/>`;
+    if (v !== 50) s += `<text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    if (R > 50 && all[i + 1] && all[i + 1] > 50) s += `<text x="${W - R + 8}" y="${(y(v) + y(all[i + 1])) / 2 + 4}">${level(all[i + 1])[1]}</text>`;
+  });
+  for (let t = Math.ceil(t0 / (24 * HOUR)) * 24 * HOUR; t < t1; t += 24 * HOUR) {
+    s += `<line x1="${x(t)}" x2="${x(t)}" y1="${H - B}" y2="${H - B + 5}" stroke="var(--axis)"/>`;
+    const mid = x(t + 12 * HOUR);
+    if (mid < W - R - 16) s += `<text x="${mid}" y="${H - 7}" text-anchor="middle">${format(t, W < 560 ? { weekday: "short" } : { weekday: "short", day: "numeric" })}</text>`;
+  }
+  const band = points.map(p => `${x(p.time)} ${y(p.aqi + p.error)}`).concat([...points].reverse().map(p => `${x(p.time)} ${y(Math.max(0, p.aqi - p.error))}`));
+  s += `<path d="M${band.join("L")}Z" fill="var(--line)" opacity=".16"/>`;
+  s += `<path d="${path(past)}" fill="none" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"/>`;
+  s += `<path d="${path(points)}" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  const show = hovered || points[picked];
+  s += `<line x1="${x(show.time)}" x2="${x(show.time)}" y1="${T - 4}" y2="${H - B}" stroke="var(--ink-2)"/>`;
+  s += `<circle cx="${x(show.time)}" cy="${y(show.aqi)}" r="5" fill="var(--line)" stroke="var(--page)" stroke-width="2"/>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="AQI for the last 3 days and the forecast for the next 3 days">${s}</svg><div class="tip"><b></b> <span></span><br><span></span></div>`;
+  const tip = box.lastChild, [value, name, , when] = tip.children;
+  value.textContent = show.aqi; name.textContent = level(show.aqi)[1]; when.textContent = shortTime(show.time);
+  tip.style.left = Math.min(W - tip.offsetWidth, Math.max(0, x(show.time) - tip.offsetWidth / 2)) + "px";
+  const nearest = e => {
+    const t = t0 + (e.clientX - box.getBoundingClientRect().left - L) / (W - L - R) * (t1 - t0);
+    return [...past.filter(p => p.aqi != null), ...points].reduce((a, b) => Math.abs(b.time - t) < Math.abs(a.time - t) ? b : a);
+  };
+  box.onpointermove = e => { const p = nearest(e); if (p.time !== (hovered || {}).time) { hovered = p; draw(); } };
+  box.onpointerleave = () => { hovered = null; draw(); };
+  box.onclick = e => { const p = nearest(e), h = points.findIndex(q => q.time === p.time); hovered = null; if (h >= start) pick(h); else draw(); };
+}
+
+function build() {
+  const reading = parse(data.time);
+  points = [{ time: reading, aqi: data.aqi_now, error: 0 }, ...data.hourly.map(p => ({ time: parse(p.time), aqi: p.aqi, error: p.error }))];
+  // What time is it in India now, counted in hours after the newest reading?
+  const now = Math.max(0, Math.floor((Date.now() + 5.5 * HOUR - reading) / HOUR));
+  start = Math.min(now, 72);
+  if (now > 24) {
+    $("note").textContent = `The newest reading is from ${longTime(reading)}. The station has not sent newer data yet, so this forecast is less reliable.`;
+    $("note").hidden = false;
+  }
+  $("slider").min = start; $("slider").max = 72;
+  $("first").textContent = "Now"; $("last").textContent = shortTime(points[72].time);
+  $("quick").replaceChildren(...[["Now", 0], ["In 6 hours", 6], ["In 12 hours", 12], ["In 16 hours", 16], ["In 24 hours", 24], ["In 48 hours", 48]]
+    .filter(([, h]) => start + h <= 72).map(([text, h]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = text; b.dataset.hours = start + h; b.onclick = () => pick(start + h);
+      return b;
+    }));
+  $("rows").replaceChildren(...points.slice(start).map(p => {
+    const row = document.createElement("tr");
+    for (const text of [shortTime(p.time), p.aqi, level(p.aqi)[1], p.error ? `${p.error} points` : "Measured"]) row.insertCell().textContent = text;
+    return row;
+  }));
+  $("content").hidden = false;
+  pick(start + 16 <= 72 ? start + 16 : start);
+}
+
+$("slider").oninput = e => pick(+e.target.value);
+new ResizeObserver(() => data && draw()).observe($("chart"));
+fetch("/forecast").then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { data = d; build(); }).catch(() => {
+  $("when").textContent = "The forecast did not load";
+  $("advice").textContent = "Wait a minute, then reload the page.";
+});
+</script>
+</body>
+</html>
