@@ -26,12 +26,13 @@ from sklearn.metrics import mean_absolute_error
 #                 bestparms["depth"] = depth
 # print(bestparms)
 pre = ["target_24h" , "target_48h" , "target_72h"]
-train = train.dropna(subset=pre)
-test = test.dropna(subset=pre)
 for pr in pre:
+    # Use every row that has an answer for this target.
+    tr = train.dropna(subset=[pr])
+    te = test.dropna(subset=[pr])
 
     model = RandomForestRegressor(n_estimators=100, random_state=42, min_samples_leaf=200, max_depth=10 ,n_jobs=-1)
 
-    model.fit(train[features], train[pr]-train["AQI"])
-    pred = model.predict(test[features])
-    print(mean_absolute_error(test[pr]-test["AQI"], pred))
+    model.fit(tr[features], tr[pr]-tr["AQI"])
+    pred = model.predict(te[features])
+    print(pr, len(tr), "rows, error", mean_absolute_error(te[pr]-te["AQI"], pred))
