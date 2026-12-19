@@ -11,8 +11,11 @@ wheels/
 data.csv
 aqi.csv
 docs/
-data/
+/data/*
+!/data/aqi_2017-2023.csv
+!/data/station_hourly.csv
+!/data/final_data.csv
+!/data/weather.csv
 tempCodeRunnerFile.py
-/model/
 /tuning_results.csv
 .env

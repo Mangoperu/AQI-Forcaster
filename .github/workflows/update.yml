@@ -1,0 +1,42 @@
+name: Update data and models
+
+on:
+  schedule:                    # UTC time. India = UTC + 5:30
+    - cron: "30 0 * * 1-6"     # 6 am, Monday to Saturday
+    - cron: "30 0 * * 0"       # 6 am, Sunday (also retrains)
+    - cron: "30 8,16 * * *"    # 2 pm and 10 pm, every day
+  workflow_dispatch:           # a button to run it by hand
+
+permissions:
+  contents: write              # lets it save back to the repo
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --frozen
+
+      - name: Get new data
+        run: |
+          uv run --frozen src/aqi/openaq.py
+          uv run --frozen src/aqi/weather.py
+          uv run --frozen src/aqi/aqi.py
+
+      - name: Retrain the models
+        if: github.event.schedule == '30 0 * * 0' || github.event_name == 'workflow_dispatch'
+        run: uv run --frozen src/aqi/model.py
+
+      - name: Save to GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data model
+          git diff --cached --quiet || git commit -m "Update data"
+          git pull --rebase
+          git push
