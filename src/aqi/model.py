@@ -1,5 +1,7 @@
+import os
 import pandas as pd
 import numpy as np
+import joblib
 
 from feature import train, test
 features = ["AQI", "aqi_lag24", "aqi_lag168", "month", "hour","temperature", "humidity","rain" , "pressure" , "wind_speed",  "wind_direction",  "mixing_height", "last_6h","last_1h" , "last_3h" , "last_12h"]
@@ -25,14 +27,28 @@ from sklearn.metrics import mean_absolute_error
 #                 bestparms["est"] = est
 #                 bestparms["depth"] = depth
 # print(bestparms)
-pre = ["target_24h" , "target_48h" , "target_72h"]
-for pr in pre:
+
+# Best settings for each forecast, found with tune.py (checked on 2023 and 2024).
+settings = {
+    "target_24h": {"min_samples_leaf": 50, "max_depth": None, "max_features": 0.6},
+    "target_48h": {"min_samples_leaf": 50, "max_depth": None, "max_features": 0.3},
+    "target_72h": {"min_samples_leaf": 100, "max_depth": 12, "max_features": 0.6},
+}
+
+# Make the folder for the saved models if it isn't there yet.
+os.makedirs("model", exist_ok=True)
+
+for pr in settings:
     # Use every row that has an answer for this target.
     tr = train.dropna(subset=[pr])
     te = test.dropna(subset=[pr])
 
-    model = RandomForestRegressor(n_estimators=100, random_state=42, min_samples_leaf=200, max_depth=10 ,n_jobs=-1)
+    model = RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1, **settings[pr])
 
+    # The model learns the change in AQI, so add today's AQI to get the forecast.
     model.fit(tr[features], tr[pr]-tr["AQI"])
     pred = model.predict(te[features])
     print(pr, len(tr), "rows, error", mean_absolute_error(te[pr]-te["AQI"], pred))
+
+    # compress=3 makes the file smaller.
+    joblib.dump(model, "model/" + pr + ".joblib", compress=3)
